@@ -64,7 +64,7 @@ import { securityHeadersMiddleware } from './middleware/securityHeaders.middlewa
 import { notFoundHandler } from './middleware/notFound';
 import { errorHandler as hackathonErrorHandler } from './middleware/errorHandler';
 import { errorHandler as fullErrorHandler } from './middleware/errorHandler.middleware';
-import { getHttpCorsOrigins } from './utils/cors';
+import { getHttpCorsConfig } from './utils/cors';
 import { swaggerSpec } from './docs/openapi';
 import { hackathonSwaggerSpec } from './docs/hackathon-openapi';
 import config from './config';
@@ -235,12 +235,7 @@ function mountBaseMiddleware(app: Application, mode: AppMode): void {
   }
 
   app.use(
-    cors({
-      origin: getHttpCorsOrigins(),
-      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
-      credentials: true,
-    }),
+    cors(getHttpCorsConfig()),
   );
 
   app.use(metricsMiddleware);

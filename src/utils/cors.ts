@@ -39,3 +39,47 @@ export function getCorsOrigins(): CorsOriginConfig {
 }
 
 export const getHttpCorsOrigins = getCorsOrigins;
+
+/**
+ * Full CORS configuration applied to the HTTP (Express) layer.
+ *
+ * Single source of truth for the HTTP CORS middleware so the admin
+ * diagnostics endpoint can report exactly what the server enforces.
+ */
+export interface HttpCorsConfig {
+  origin: CorsOriginConfig;
+  methods: string[];
+  allowedHeaders: string[];
+  credentials: boolean;
+}
+
+export function getHttpCorsConfig(): HttpCorsConfig {
+  return {
+    origin: getHttpCorsOrigins(),
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'Idempotency-Key'],
+    credentials: true,
+  };
+}
+
+/**
+ * Full CORS configuration applied to the Socket.IO server.
+ *
+ * Socket.IO only needs GET/POST for its handshake and transports, and it
+ * does not customise allowed headers (the browser's CORS preflight for the
+ * socket transport handles the rest). Exposed separately from the HTTP
+ * config so operators can see exactly what the socket layer enforces.
+ */
+export interface SocketCorsConfig {
+  origin: CorsOriginConfig;
+  methods: string[];
+  credentials: boolean;
+}
+
+export function getSocketCorsConfig(): SocketCorsConfig {
+  return {
+    origin: getCorsOrigins(),
+    methods: ['GET', 'POST'],
+    credentials: true,
+  };
+}

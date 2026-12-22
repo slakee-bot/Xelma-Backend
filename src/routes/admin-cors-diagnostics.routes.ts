@@ -1,6 +1,11 @@
 import { Router, Request, Response } from 'express';
 import { requireAdmin } from '../middleware/auth.middleware';
-import { getCorsOrigins, parseOriginList, CorsOriginConfig } from '../utils/cors';
+import {
+  getHttpCorsConfig,
+  getSocketCorsConfig,
+  parseOriginList,
+  CorsOriginConfig,
+} from '../utils/cors';
 
 const router = Router();
 
@@ -18,6 +23,10 @@ const router = Router();
  *       `ALLOWED_ORIGINS`). No secrets are returned, and an optional
  *       `?origin=` query parameter reports whether that origin would
  *       be accepted.
+ *
+ *       The `http` block reflects the Express CORS middleware (methods,
+ *       allowed headers, credentials). The `socket` block reflects the
+ *       Socket.IO server CORS config (methods, credentials).
  *     tags:
  *       - Admin
  *     security:
@@ -52,15 +61,59 @@ router.get('/', requireAdmin, (req: Request, res: Response) => {
     return { allowAll: false, origins: [] };
   };
 
-  let resolved: { allowAll: boolean; origins: string[]; error?: string };
+  let http: {
+    allowAll: boolean;
+    origins: string[];
+    methods: string[];
+    allowedHeaders: string[];
+    credentials: boolean;
+    error?: string;
+  };
+  let socket: {
+    allowAll: boolean;
+    origins: string[];
+    methods: string[];
+    credentials: boolean;
+    error?: string;
+  };
+
   try {
-    resolved = normalize(getCorsOrigins());
+    const httpConfig = getHttpCorsConfig();
+    const httpNormalized = normalize(httpConfig.origin);
+    http = {
+      ...httpNormalized,
+      methods: httpConfig.methods,
+      allowedHeaders: httpConfig.allowedHeaders,
+      credentials: httpConfig.credentials,
+    };
   } catch (e) {
-    resolved = { allowAll: false, origins: [], error: (e as Error).message };
+    http = {
+      allowAll: false,
+      origins: [],
+      methods: [],
+      allowedHeaders: [],
+      credentials: false,
+      error: (e as Error).message,
+    };
   }
 
-  const http = resolved;
-  const socket = resolved;
+  try {
+    const socketConfig = getSocketCorsConfig();
+    const socketNormalized = normalize(socketConfig.origin);
+    socket = {
+      ...socketNormalized,
+      methods: socketConfig.methods,
+      credentials: socketConfig.credentials,
+    };
+  } catch (e) {
+    socket = {
+      allowAll: false,
+      origins: [],
+      methods: [],
+      credentials: false,
+      error: (e as Error).message,
+    };
+  }
 
   const testOrigin =
     typeof req.query.origin === 'string' ? req.query.origin : null;
